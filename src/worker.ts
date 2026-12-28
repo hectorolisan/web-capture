@@ -3,7 +3,7 @@ import { type Request, createExporter } from "./export";
 let exporter: ReturnType<typeof createExporter> | undefined;
 
 async function handle(request: Request) {
-  if ("finish" in request) return exporter?.finish() ?? [];
+  if ("title" in request) return exporter?.finish(request.title) ?? [];
   exporter ??= createExporter(request.format);
   const { png, top, lastTop } = request.screen;
   const image = await createImageBitmap(png);

@@ -19,7 +19,7 @@ export function startExporter(format: Format) {
     async add(screen: Screen) {
       await call({ format, screen });
     },
-    finish: () => call({ finish: true }),
+    finish: (title: string) => call({ title }),
     stop: () => worker.terminate(),
   };
 }

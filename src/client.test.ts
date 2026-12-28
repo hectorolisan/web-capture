@@ -24,13 +24,13 @@ it("sends each screen with the format and returns the files", async () => {
   reply = { files: [] };
   await exporter.add(screen);
   reply = { files: [file] };
-  expect(await exporter.finish()).toEqual([file]);
-  expect(requests).toEqual([{ format: "pdf", screen }, { finish: true }]);
+  expect(await exporter.finish("Hola")).toEqual([file]);
+  expect(requests).toEqual([{ format: "pdf", screen }, { title: "Hola" }]);
   exporter.stop();
   expect(terminate).toHaveBeenCalledOnce();
 });
 
 it("fails when the worker reports an error", async () => {
   reply = { error: "full" };
-  await expect(startExporter("png").finish()).rejects.toThrow("full");
+  await expect(startExporter("png").finish("")).rejects.toThrow("full");
 });

@@ -31,11 +31,15 @@ export function pdfExporter(): Exporter {
       const lightest = jpeg && jpeg.size < deflated.size ? { filter: "/DCTDecode", data: jpeg } : lossless;
       images.push({ top, width, height, ...lightest });
     },
-    finish: async () => [buildPdf(images)],
+    finish: async (title) => [buildPdf(images, title)],
   };
 }
 
-export function buildPdf(images: PdfImage[]): Blob {
+/** Hexadecimal UTF-16, so nothing in the title can break out of the string. */
+const pdfText = (text: string) =>
+  `<FEFF${Array.from({ length: text.length }, (_, index) => text.charCodeAt(index).toString(16).padStart(4, "0")).join("")}>`;
+
+export function buildPdf(images: PdfImage[], title: string): Blob {
   const width = Math.max(...images.map((image) => image.width));
   const height = Math.max(...images.map((image) => image.top + image.height));
   const scale = Math.min(POINTS_PER_PIXEL, MAX_POINTS / Math.max(width, height));
@@ -81,10 +85,13 @@ export function buildPdf(images: PdfImage[]): Blob {
       image.data,
     );
   }
+  object(`<< /Title ${pdfText(title)} >>`);
 
   const xref = length;
   const entries = offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
   write(`xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n${entries}`);
-  write(`trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  write(
+    `trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R /Info ${offsets.length} 0 R >>\nstartxref\n${xref}\n%%EOF\n`,
+  );
   return new Blob(parts, { type: "application/pdf" });
 }
