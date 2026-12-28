@@ -26,7 +26,7 @@ it("joins overlapping screens into one valid PNG, the later one on top", async (
   await exporter.add({ image: bitmap(1, 2, 3), top: 0, pageHeight: 6 });
   await exporter.add({ image: bitmap(3, 4, 5), top: 2, pageHeight: 6 });
   await exporter.add({ image: bitmap(40, 50, 6), top: 3, pageHeight: 6 });
-  const [file] = await exporter.finish();
+  const [file] = await exporter.finish("");
   const bytes = Buffer.from(await file!.arrayBuffer());
 
   const chunks: Record<string, Buffer> = {};

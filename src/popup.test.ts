@@ -14,6 +14,8 @@ const disconnect = vi.fn();
 const stop = vi.fn();
 let files: Blob[];
 let downloads: string[];
+let states: { state: string; error?: string }[];
+const openTab = vi.fn(async () => {});
 
 function start() {
   document.documentElement.innerHTML = html;
@@ -22,7 +24,7 @@ function start() {
 
 async function capture() {
   $("capture").click();
-  await vi.waitFor(() => expect($<HTMLButtonElement>("capture").disabled).toBe(false));
+  await vi.waitFor(() => expect($<HTMLButtonElement>("capture").disabled).toBe(false), { timeout: 3_000 });
 }
 
 beforeEach(() => {
@@ -30,25 +32,28 @@ beforeEach(() => {
   vi.clearAllMocks();
   files = [new Blob()];
   downloads = [];
+  states = [{ state: "in_progress" }, { state: "complete" }];
   vi.mocked(capturePage).mockResolvedValue("Mi web");
   vi.mocked(startExporter).mockReturnValue({ add: async () => {}, finish: async () => files, stop });
   vi.stubGlobal("chrome", {
-    tabs: { query: async () => [{ id: 7 }] },
+    tabs: { query: async () => [{ id: 7 }], create: openTab },
+    downloads: {
+      download: async ({ filename }: { filename: string }) => downloads.push(filename),
+      search: async () => [states.length > 1 ? states.shift() : states[0]],
+    },
     runtime: { connect: vi.fn(() => ({ disconnect })) },
   });
   URL.createObjectURL = () => "blob:x";
   URL.revokeObjectURL = () => {};
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-    downloads.push(this.download);
-  });
   start();
 });
 
-it("captures in PDF by default and downloads the file", async () => {
+it("captures in PDF by default, saves it and opens it in a new tab", async () => {
   await capture();
   expect(startExporter).toHaveBeenCalledWith("pdf");
   expect(downloads).toEqual(["Mi web.pdf"]);
-  expect($("status").textContent).toBe("Descargado");
+  expect($("status").textContent).toBe("PDF guardado correctamente");
+  expect(openTab).toHaveBeenCalledWith({ url: "blob:x" });
   expect(release).toHaveBeenCalledWith(7);
   expect(disconnect).toHaveBeenCalledOnce();
   expect(stop).toHaveBeenCalledOnce();
@@ -63,12 +68,33 @@ it("remembers the format and ignores tampered storage", () => {
   expect(option("pdf").checked).toBe(true);
 });
 
+it.each([
+  ["png", "PNG"],
+  ["jpg", "JPG"],
+  ["webp", "WebP"],
+])("confirms that the %s was saved without opening it", async (format, name) => {
+  option(format).click();
+  await capture();
+  expect($("status").textContent).toBe(`${name} guardado correctamente`);
+  expect(openTab).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["USER_CANCELED", "Guardado cancelado"],
+  ["FILE_NO_SPACE", "No se pudo guardar"],
+])("never says it was saved when it was not: %s", async (error, text) => {
+  states = [{ state: "interrupted", error }];
+  await capture();
+  expect($("status").textContent).toContain(text);
+  expect(openTab).not.toHaveBeenCalled();
+});
+
 it("numbers the files when the page needs several", async () => {
   files = [new Blob(), new Blob()];
   option("webp").click();
   await capture();
   expect(downloads).toEqual(["Mi web-1.webp", "Mi web-2.webp"]);
-  expect($("status").textContent).toBe("Descargado en 2 archivos");
+  expect($("status").textContent).toBe("2 archivos WebP guardados correctamente");
 });
 
 it.each([

@@ -48,7 +48,10 @@ Release: bump `version` in `public/manifest.json` (its only home, `package.json`
 - **Encoding blocks its thread**, so each large JPG or WebP gets its own `encoder.ts` worker.
 - **Tests** mock `chrome`, canvas and workers. Check changes to the capture by hand in a real browser: a long page, one
   with fixed bars, one with photos, and with the browser zoom changed.
-- **Permissions**: only `debugger`; `src/manifest.test.ts` enforces it.
+- **Permissions**: only `debugger` and `downloads`; `src/manifest.test.ts` enforces it.
+- **Saving**: `save()` in `popup.ts` waits for `chrome.downloads` to report the file as complete, so the message is never
+  a guess. The PDF tab opens a `blob:` URL (opening the file itself needs access to file URLs) and closes the popup, so
+  it goes last. The PDF carries the page title because the tab shows it.
 - **CSP**: `public/manifest.json` only allows the extension's own files. No inline scripts or styles, no `data:` URLs
   (hence `assetsInlineLimit: 0` and `Uint8Array.fromBase64`) and no network.
 - **Page data is untrusted**: the title goes through `fileName()`, and stored values are validated on read.

@@ -11,11 +11,11 @@ export interface Drawing {
 
 export interface Exporter {
   add: (drawing: Drawing) => Promise<void>;
-  finish: () => Promise<Blob[]>;
+  finish: (title: string) => Promise<Blob[]>;
 }
 
 /** Messages to and from the worker. */
-export type Request = { format: Format; screen: Screen } | { finish: true };
+export type Request = { format: Format; screen: Screen } | { title: string };
 export type Reply = { files: Blob[] } | { error: string };
 
 export const LOSSY_QUALITY = 0.85;
@@ -41,6 +41,7 @@ export function fileName(title: string, format: Format, index: number, total: nu
     .replace(/[\\/:*?"<>|~\p{C}]+/gu, " ")
     .replace(/\s+/g, " ")
     .slice(0, 100)
-    .replace(/^[. ]+|[. ]+$/g, "");
+    .replace(/^[. ]+|[. ]+$/g, "")
+    .replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i, "_$1"); // names Windows keeps for itself
   return `${name || "captura"}${total > 1 ? `-${index + 1}` : ""}.${format}`;
 }

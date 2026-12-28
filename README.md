@@ -16,7 +16,7 @@ Minimal Chrome and Brave extension to capture a whole web page, top to bottom, a
 
 1. Open the page, click the extension and choose a format. The last one is remembered.
 2. Click **Capturar página** and keep the popup open: closing it cancels the capture and restores the page.
-3. The file downloads on its own, named after the page.
+3. The file is saved on its own, named after the page, and the popup confirms it. PDFs also open in a new tab.
 
 | Format | Compression                                            | Very long pages                     |
 | :----- | :----------------------------------------------------- | :---------------------------------- |
@@ -30,9 +30,10 @@ Minimal Chrome and Brave extension to capture a whole web page, top to bottom, a
 - Text in the PDF is an image, so it cannot be selected.
 - Browser pages (`chrome://`) and the Chrome Web Store cannot be captured. Scrolling panels inside a page are captured as they are shown.
 
-### Permission
+### Permissions
 
-The extension only asks for `debugger`, which Chrome describes as access to all your data on all websites. It is used on the active tab, only while a capture is running; Chrome shows a debugging bar meanwhile.
+- `debugger` — takes the screenshots. Chrome describes it as access to all your data on all websites. It is used on the active tab, only while a capture is running; Chrome shows a debugging bar meanwhile.
+- `downloads` — saves the file and checks that it reached the disk before saying so.
 
 ### Performance
 
